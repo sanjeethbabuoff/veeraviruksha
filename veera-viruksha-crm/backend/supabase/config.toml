@@ -1,0 +1,10 @@
+project_id = "veera-viruksha-crm"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+
+[auth]
+enabled = true
+
