@@ -52,6 +52,7 @@ const nav = [
   { label: 'Lines', icon: Truck },
   { label: 'Settings', icon: Settings },
 ]
+const dedicatedPages = new Set(['Dashboard', 'Issue stock', 'Lines', 'Products', 'Shops', 'Settings'])
 
 function getPageFromUrl() {
   const requestedPage = new URLSearchParams(window.location.search).get('page')
@@ -558,6 +559,10 @@ function Login({ onRecoveryModeChange, recoveryMode }: { onRecoveryModeChange: (
 }
 
 function IssueStock({ refreshVersion }: { refreshVersion: number }) {
+  const [todayDate] = useState(() => {
+    const today = new Date()
+    return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+  })
   const [people, setPeople] = useState<Array<{ id: string; full_name: string; profile_code?: string | null; role: string }>>([])
   const [products, setProducts] = useState<Array<{ id: string; name: string; pcs_per_box?: number; active?: boolean }>>([])
   const [profileId, setProfileId] = useState('')
@@ -736,6 +741,7 @@ function IssueStock({ refreshVersion }: { refreshVersion: number }) {
 
   return (
     <div className="stack issue-stock-page">
+      <h2 className="mobile-page-title">Issue stock ({todayDate})</h2>
       {error && <div className="error" role="alert">{error}</div>}
       {success && <div className="ok" role="status">{success}</div>}
 
@@ -776,15 +782,6 @@ function IssueStock({ refreshVersion }: { refreshVersion: number }) {
           <div>
             <div><h3>Issue quantities</h3><p>Enter boxes and extra pieces for the selected person.</p></div>
           </div>
-          <button
-            type="button"
-            className="primary issue-stock-header-submit"
-            disabled={busy || stockEditBusy || editingStockProductId !== null || !profileId}
-            onClick={() => void issue()}
-          >
-            <PackageCheck size={16} />
-            {busy ? 'Issuing…' : 'Issue stock'}
-          </button>
         </div>
         {!profileId ? (
           <div className="issue-stock-message issue-stock-message--center">Select a person to view their current stock.</div>
@@ -858,6 +855,15 @@ function IssueStock({ refreshVersion }: { refreshVersion: number }) {
             </div>
             <div className="issue-stock-submit-row">
               <span>Saved issues and stock adjustments update on-hand quantities immediately.</span>
+              <button
+                type="button"
+                className="primary issue-stock-header-submit"
+                disabled={busy || stockEditBusy || editingStockProductId !== null || !profileId}
+                onClick={() => void issue()}
+              >
+                <PackageCheck size={16} />
+                {busy ? 'Issuing…' : 'Issue stock'}
+              </button>
             </div>
           </>
         )}
@@ -1012,7 +1018,7 @@ function ProductsPage({ client, refreshVersion }: { client: any; refreshVersion:
     await load()
   }
 
-  if (loading && products.length === 0) return null
+  if (loading && products.length === 0) return <PageLoadingSkeleton />
   const schemeByProduct = Object.fromEntries(schemes.map((scheme) => [scheme.product_id, scheme]))
   const displayedProducts = products.filter((product) => showInactive || product.active)
   const inactiveProductCount = products.filter((product) => !product.active).length
@@ -1309,7 +1315,7 @@ function ShopsPage({ client, refreshVersion }: { client: any; refreshVersion: nu
     await load()
   }
 
-  if (loading && shops.length === 0) return null
+  if (loading && shops.length === 0) return <PageLoadingSkeleton />
   const filtered = shops.filter((shop) =>
     (!line || shop.route_id === line) &&
     (!day || Number(shop.route_day) === day) &&
@@ -1466,7 +1472,7 @@ function SettingsPage({ client }: { client: any }) {
     else setSuccess('Saved.')
   }
 
-  if (!settings) return null
+  if (!settings) return error ? <div className="error" role="alert">{error}</div> : <PageLoadingSkeleton />
   return (
     <section className="demo-card settings-page">
       <h2>Settings</h2>
@@ -1741,7 +1747,7 @@ function LinesPeoplePage({ client, onChanged, refreshVersion }: { client: any; o
     { id: 'people' as const, label: 'People' },
   ]
 
-  if (loading && routes.length === 0 && people.length === 0) return null
+  if (loading && routes.length === 0 && people.length === 0) return <PageLoadingSkeleton />
 
   return (
     <div className="stack page-content-enter">
@@ -1763,8 +1769,7 @@ function LinesPeoplePage({ client, onChanged, refreshVersion }: { client: any; o
         ))}
       </div>
       <div className="lines-tab-panel" id="lines-tab-panel" role="tabpanel" aria-labelledby={`lines-tab-${activeLinesTab}`}>
-      {activeLinesTab === 'lines' && (
-      <section className="demo-card">
+      <section className={`demo-card lines-mobile-section ${activeLinesTab === 'lines' ? '' : 'lines-desktop-inactive'}`}>
         <div className="demo-card-head">
           <h2>Lines</h2>
           <button className="primary" onClick={() => { setError(''); setShowAddLine(true) }}><span aria-hidden="true">+</span>&nbsp; Add line</button>
@@ -1863,10 +1868,8 @@ function LinesPeoplePage({ client, onChanged, refreshVersion }: { client: any; o
           document.body,
         )}
       </section>
-      )}
 
-      {activeLinesTab === 'people' && (
-      <section className="demo-card">
+      <section className={`demo-card lines-mobile-section ${activeLinesTab === 'people' ? '' : 'lines-desktop-inactive'}`}>
         <div className="demo-card-head">
           <h2>People</h2>
           <div className="demo-card-head-actions">
@@ -1985,7 +1988,6 @@ function LinesPeoplePage({ client, onChanged, refreshVersion }: { client: any; o
           </table>
         </div>
       </section>
-      )}
       </div>
     </div>
   )
@@ -2079,7 +2081,7 @@ function DashboardView({ client }: { client: any }) {
   }, [client, refreshKey])
 
   if (loading && salesPeople.length === 0 && shops.length === 0 && products.length === 0) {
-    if (salesPeople.length === 0 && shops.length === 0 && products.length === 0) return null
+    return <PageLoadingSkeleton />
   }
 
   const today = new Intl.DateTimeFormat('en-CA').format(new Date())
@@ -2257,6 +2259,16 @@ function LoadingScreen() {
   )
 }
 
+function PageLoadingSkeleton() {
+  return (
+    <div className="page-loading-skeleton" role="status" aria-label="Loading page">
+      <span />
+      <span />
+      <span />
+    </div>
+  )
+}
+
 function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -2266,20 +2278,55 @@ function App() {
   const [active, setActive] = useState(getPageFromUrl)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const mobileNavRef = useRef<HTMLElement | null>(null)
+  const navActiveIndicatorRef = useRef<HTMLSpanElement | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadingAnimationComplete, setLoadingAnimationComplete] = useState(false)
   const [authError, setAuthError] = useState('')
   const [pageError, setPageError] = useState('')
   const [rows, setRows] = useState<Record<string, unknown>[]>([])
+  const [rowsLoading, setRowsLoading] = useState(() => !dedicatedPages.has(getPageFromUrl()))
   const sessionUserId = session?.user.id
   const sessionInitializedRef = useRef(false)
   const profileRef = useRef<Profile | null>(null)
   const lastAuthUserIdRef = useRef<string | null>(null)
+  const rowsRequestIdRef = useRef(0)
+
+  const updateNavActiveIndicator = useCallback(() => {
+    const activeButton = mobileNavRef.current?.querySelector<HTMLButtonElement>('button.active')
+    const indicator = navActiveIndicatorRef.current
+    if (!activeButton || !indicator) return
+    indicator.style.width = `${activeButton.offsetWidth}px`
+    indicator.style.transform = `translateX(${activeButton.offsetLeft}px)`
+  }, [])
+
+  const setNavActiveIndicator = useCallback((indicator: HTMLSpanElement | null) => {
+    navActiveIndicatorRef.current = indicator
+    if (indicator) window.requestAnimationFrame(updateNavActiveIndicator)
+  }, [updateNavActiveIndicator])
 
   useEffect(() => { profileRef.current = profile }, [profile])
 
   useEffect(() => {
-    const restorePageFromUrl = () => setActive(getPageFromUrl())
+    const navElement = mobileNavRef.current
+    updateNavActiveIndicator()
+    navElement?.querySelector('button.active')?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'nearest',
+      inline: 'center',
+    })
+    window.addEventListener('resize', updateNavActiveIndicator)
+    return () => window.removeEventListener('resize', updateNavActiveIndicator)
+  }, [active, profile, sessionInitialized, updateNavActiveIndicator])
+
+  useEffect(() => {
+    const restorePageFromUrl = () => {
+      const page = getPageFromUrl()
+      rowsRequestIdRef.current += 1
+      setRows([])
+      setRowsLoading(!dedicatedPages.has(page))
+      setActive(page)
+    }
     window.addEventListener('popstate', restorePageFromUrl)
     return () => window.removeEventListener('popstate', restorePageFromUrl)
   }, [])
@@ -2384,8 +2431,13 @@ function App() {
   }, [session, profile?.id, profileRefreshVersion])
 
   const loadPage = async (page: string, clearExisting = true) => {
+    const requestId = ++rowsRequestIdRef.current
     setPageError('')
     if (clearExisting) setRows([])
+    setRowsLoading(true)
+    const updateRows = (nextRows: Record<string, unknown>[]) => {
+      if (requestId === rowsRequestIdRef.current) setRows(nextRows)
+    }
     try {
       if (!supabase) throw new Error('Supabase frontend environment variables are not configured.')
       if (page === 'Dashboard') {
@@ -2397,25 +2449,25 @@ function App() {
           .order('full_name')
           .limit(1000)
         if (error) throw error
-        setRows((data ?? []).filter((person) => person.role.startsWith('sales_')))
+        updateRows((data ?? []).filter((person) => person.role.startsWith('sales_')))
       } else if (page === 'Shops') {
         const { data, error } = await supabase
           .from('shops')
           .select('*,routes(code,name)')
           .limit(100)
         if (error) throw error
-        setRows(data ?? [])
+        updateRows(data ?? [])
       } else if (page === 'Products') {
         const { data, error } = await supabase.from('products').select('*').limit(100)
         if (error) throw error
-        setRows(data ?? [])
+        updateRows(data ?? [])
       } else if (page === 'Issue stock') {
         const { data, error } = await supabase
           .from('profile_stock')
           .select('*,products(sku,name),profiles(profile_code,full_name)')
           .limit(100)
         if (error) throw error
-        setRows(data ?? [])
+        updateRows(data ?? [])
       } else if (page === 'Approvals') {
         const { data, error } = await supabase
           .from('visits')
@@ -2423,14 +2475,14 @@ function App() {
           .eq('status', 'pending')
           .limit(100)
         if (error) throw error
-        setRows(data ?? [])
+        updateRows(data ?? [])
       } else if (page === 'Settle') {
         const { data, error } = await supabase
           .from('profile_settlements')
           .select('*,profiles(profile_code,full_name)')
           .limit(100)
         if (error) throw error
-        setRows(data ?? [])
+        updateRows(data ?? [])
       } else if (page === 'UPI') {
         const { data, error } = await supabase
           .from('payments')
@@ -2438,34 +2490,35 @@ function App() {
           .eq('method', 'upi')
           .limit(100)
         if (error) throw error
-        setRows(data ?? [])
+        updateRows(data ?? [])
       } else if (page === 'Lines') {
         const { data, error } = await supabase
           .from('routes')
           .select('*,line_assignments(profile_id,profiles(full_name,phone,active))')
           .limit(100)
         if (error) throw error
-        setRows(data ?? [])
+        updateRows(data ?? [])
       } else if (page === 'Settings') {
         const { data, error } = await supabase
           .from('settings')
           .select('*')
           .limit(100)
         if (error) throw error
-        setRows(data ?? [])
+        updateRows(data ?? [])
       }
     } catch (requestError) {
-      setPageError(errorMessage(requestError))
+      if (requestId === rowsRequestIdRef.current) setPageError(errorMessage(requestError))
+    } finally {
+      if (requestId === rowsRequestIdRef.current) setRowsLoading(false)
     }
   }
 
   useEffect(() => {
-    const dedicatedPages = ['Dashboard', 'Issue stock', 'Lines', 'Products', 'Shops', 'Settings']
     if (
       session &&
       profile &&
       ['head_office_admin', 'sales_manager'].includes(profile.role ?? '') &&
-      !dedicatedPages.includes(active)
+      !dedicatedPages.has(active)
     ) {
       void loadPage(active, true)
     }
@@ -2516,6 +2569,16 @@ function App() {
 
   const selectPage = (page: string) => {
     if (page !== active) {
+      window.scrollTo(0, 0)
+      setPageError('')
+      rowsRequestIdRef.current += 1
+      if (dedicatedPages.has(page)) {
+        setRowsLoading(false)
+        setRows([])
+      } else {
+        setRowsLoading(true)
+        setRows([])
+      }
       const nextUrl = new URL(window.location.href)
       if (page === 'Dashboard') nextUrl.searchParams.delete('page')
       else nextUrl.searchParams.set('page', page)
@@ -2543,8 +2606,11 @@ function App() {
             ? <PanelLeftOpen className="sidebar-collapse-icon" size={17} aria-hidden="true" />
             : <PanelLeftClose className="sidebar-collapse-icon" size={17} aria-hidden="true" />}
         </button>
-        <nav>{nav.map(({ label, icon: Icon }) => <button key={label} className={active === label ? 'active' : ''} onClick={() => selectPage(label)} aria-label={label} title={sidebarCollapsed ? label : undefined}><Icon size={18} /><span>{label}</span></button>)}</nav>
-        <div className="sidebar-foot"><button aria-label="Sign out" title={sidebarCollapsed ? 'Sign out' : undefined} onClick={() => supabase.auth.signOut()}><LogOut size={18} /><span>Sign out</span></button><div className="profile"><div className="avatar">{profile?.full_name?.[0]?.toUpperCase() ?? 'H'}</div><div><strong>{profile?.full_name ?? 'Head Office'}</strong><span>{profile?.role}</span></div></div></div>
+        <nav ref={mobileNavRef}>
+          <span ref={setNavActiveIndicator} className="nav-active-indicator" aria-hidden="true" />
+          {nav.map(({ label, icon: Icon }) => <button key={label} className={active === label ? 'active' : ''} onClick={() => selectPage(label)} aria-label={label} title={sidebarCollapsed ? label : undefined}><Icon size={18} /><span>{label}</span></button>)}
+        </nav>
+        <div className="sidebar-foot"><button type="button" className="sign-out-button" aria-label="Sign out" onClick={() => supabase.auth.signOut()}><LogOut size={18} aria-hidden="true" /><span className="sign-out-tooltip" aria-hidden="true">Sign out</span></button><div className="profile"><div className="avatar">{profile?.full_name?.[0]?.toUpperCase() ?? 'H'}</div><div><strong>{profile?.full_name ?? 'Head Office'}</strong><span>{profile?.role}</span></div></div></div>
       </aside>
       {sidebarOpen && <button className="backdrop" onClick={() => setSidebarOpen(false)} />}
       <main>
@@ -2565,7 +2631,7 @@ function App() {
                 <div className="panel-head">
                   <div><h2>{active}</h2><p>{rows.length} records</p></div>
                 </div>
-                {!rows.length ? <div className="empty">No records.</div> : (
+                {rowsLoading ? <PageLoadingSkeleton /> : !rows.length ? <div className="empty">No records.</div> : (
                   <div className="table-wrap"><table><thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={index}>{columns.map((column) => <td key={column}>{typeof row[column] === 'object' ? JSON.stringify(row[column]) : String(row[column] ?? '—')}</td>)}</tr>)}</tbody></table></div>
                 )}
               </section>
