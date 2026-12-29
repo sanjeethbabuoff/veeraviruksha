@@ -1474,3 +1474,15 @@ button,a{-webkit-tap-highlight-color:transparent}
   visibility:visible;
   transform:translateY(0);
 }
+
+@media(max-width:760px){
+  .app-shell>.sidebar nav{
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+  }
+  .app-shell>.sidebar nav::-webkit-scrollbar{
+    display:none!important;
+    width:0!important;
+    height:0!important;
+  }
+}
