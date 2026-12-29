@@ -1486,3 +1486,5 @@ button,a{-webkit-tap-highlight-color:transparent}
     height:0!important;
   }
 }
+
+.app-shell>.sidebar nav button{border-radius:8px}
