@@ -483,9 +483,10 @@ body{overflow-x:hidden}
   .mobile-cards-table thead{display:none}
   .mobile-cards-table tbody{display:grid;gap:10px}
   .mobile-cards-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden;border:1px solid #e6ece8;border-radius:11px;background:#fff;box-shadow:0 3px 12px rgba(23,32,42,.045)}
-  .mobile-cards-table tbody td{display:flex;min-width:0;flex-direction:column;justify-content:center;gap:5px;border-bottom:1px solid #f0f3f1;padding:9px 10px;overflow-wrap:anywhere}
+  .mobile-cards-table tbody td{display:flex;width:auto!important;min-width:0;flex-direction:column;justify-content:center;gap:5px;border-bottom:1px solid #f0f3f1;padding:9px 10px;overflow-wrap:anywhere}
   .mobile-cards-table tbody td:before{display:block;color:#87938b;content:attr(data-label);font-size:9px;font-weight:700;letter-spacing:.045em;text-transform:uppercase}
   .mobile-cards-table tbody td[data-label="Shop"],.mobile-cards-table tbody td[data-label="Product"],.mobile-cards-table tbody td[data-label="Line"],.mobile-cards-table tbody td[data-label="Name"]{grid-column:1/-1}
+  .lines-table tbody td[data-label="Assigned to"],.issue-stock-table tbody td[data-label="Last issue date"]{grid-column:1/-1}
   .mobile-cards-table tbody td[data-label="Actions"]{grid-column:1/-1;flex-direction:row;justify-content:flex-start;border-bottom:0;padding-top:10px}
   .mobile-cards-table tbody td[data-label="Actions"]:before{display:none}
   .mobile-cards-table tbody td.empty-state{display:block;grid-column:1/-1;border:0;padding:16px 12px;text-align:center}
@@ -602,10 +603,12 @@ body{overflow-x:hidden}
   .issue-stock-table{min-width:0}
   .issue-stock-table tbody td[data-label="Product"]{grid-column:1/-1}
   .issue-stock-table tbody td[data-label="Already has"]{align-items:flex-start}
+  .issue-stock-table tbody td[data-label="Issue now"]{align-items:flex-start}
   .issue-stock-held{min-height:28px}
   .issue-stock-quantity-inputs{align-items:flex-start}
   .issue-stock-quantity-inputs input{width:62px!important}
-  .issue-stock-row-actions button{width:40px;height:40px}
+  .issue-stock-row-actions{width:100%;justify-content:flex-start}
+  .issue-stock-row-actions button{width:40px;height:40px;flex:none}
   .issue-stock-submit-row{align-items:stretch;flex-direction:column;padding:12px}
   .issue-stock-submit-row>.primary{width:100%}
   .issue-stock-message--center{margin:0 12px 12px}
